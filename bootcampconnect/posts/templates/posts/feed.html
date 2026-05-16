@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %} — Feed{% endblock %}
+{% block content %}
+<div class="max-w-xl mx-auto space-y-6">
+    <div class="bg-white rounded-2xl shadow p-6">
+        <h2 class="text-lg font-bold mb-4">Nueva Publicación</h2>
+        <form method="post" enctype="multipart/form-data" class="space-y-3">
+            {% csrf_token %}
+            <input type="file" name="image" accept="image/*" required class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+            <input type="text" name="caption" placeholder="Escribe una descripción..." class="w-full border rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-400 focus:outline-none">
+            <button type="submit" class="bg-indigo-600 text-white px-6 py-2 rounded-lg text-sm hover:bg-indigo-700 font-medium">Publicar</button>
+        </form>
+    </div>
+
+    {% for post in posts %}
+    <div class="bg-white rounded-2xl shadow overflow-hidden">
+        <div class="p-4 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-sm">
+                {% if post.user.avatar %}
+                <img src="{{ post.user.avatar.url }}" alt="" class="w-full h-full rounded-full object-cover">
+                {% else %}
+                {{ post.user.username|first|upper }}
+                {% endif %}
+            </div>
+            <div>
+                <a href="{% url 'profile' post.user.username %}" class="font-semibold text-sm hover:text-indigo-600">{{ post.user.username }}</a>
+                <p class="text-xs text-gray-400">{{ post.created_at|date:"d/m/Y H:i" }}</p>
+            </div>
+            {% if post.user == user %}
+            <a href="{% url 'delete_post' post.id %}" class="ml-auto text-red-400 hover:text-red-600 text-sm" onclick="return confirm('¿Eliminar esta publicación?')">Eliminar</a>
+            {% endif %}
+        </div>
+        <img src="{{ post.image.url }}" alt="Post image" class="w-full max-h-96 object-cover">
+        <div class="p-4 space-y-3">
+            <p class="text-sm">{{ post.caption }}</p>
+            <div class="flex items-center gap-4 text-sm">
+                <a href="{% url 'like_post' post.id %}" class="flex items-center gap-1 {% if user in post.likes.all %}text-red-500{% else %}text-gray-500 hover:text-red-500{% endif %}">
+                    {% if user in post.likes.all %}♥{% else %}♡{% endif %} {{ post.likes.count }}
+                </a>
+                <span class="text-gray-500">💬 {{ post.comments.count }}</span>
+            </div>
+            <hr>
+            <div class="space-y-2 max-h-48 overflow-y-auto">
+                {% for comment in post.comments.all %}
+                <div class="text-sm">
+                    <strong>{{ comment.user.username }}</strong> {{ comment.text }}
+                    <span class="text-xs text-gray-400">{{ comment.created_at|date:"H:i" }}</span>
+                    {% if comment.user == user %}
+                    <a href="{% url 'delete_comment' comment.id %}" class="text-red-400 hover:text-red-600 text-xs ml-1">✕</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            <form method="post" action="{% url 'add_comment' post.id %}" class="flex gap-2">
+                {% csrf_token %}
+                <input type="text" name="text" placeholder="Comentar..." required class="flex-1 border rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-400 focus:outline-none">
+                <button type="submit" class="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm hover:bg-indigo-700">Enviar</button>
+            </form>
+        </div>
+    </div>
+    {% empty %}
+    <div class="text-center py-16 text-gray-500">
+        <p class="text-lg">No hay publicaciones en tu feed.</p>
+        <p class="text-sm">¡Sigue a más personas para ver sus publicaciones aquí!</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

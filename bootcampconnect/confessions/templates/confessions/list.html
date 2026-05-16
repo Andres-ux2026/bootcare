@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %} — Lo que callamos en el Bootcamp{% endblock %}
+{% block content %}
+<div class="max-w-xl mx-auto space-y-6">
+    <div class="text-center">
+        <h2 class="text-2xl font-bold text-indigo-700">“Lo que callamos en el Bootcamp”</h2>
+        <p class="text-gray-500 text-sm mt-1">Comparte tus frustraciones de forma anónima</p>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow p-6">
+        <form method="post" action="{% url 'create_confession' %}" class="space-y-3">
+            {% csrf_token %}
+            <textarea name="content" rows="3" placeholder="Escribe aquí tu confesión..." required class="w-full border rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-400 focus:outline-none"></textarea>
+            <button type="submit" class="bg-indigo-600 text-white px-6 py-2 rounded-lg text-sm hover:bg-indigo-700 font-medium">Publicar anónimamente</button>
+        </form>
+    </div>
+
+    {% for confession in confessions %}
+    <div class="bg-white rounded-2xl shadow p-6">
+        <div class="flex items-center gap-2 text-xs text-gray-400 mb-2">
+            <span class="bg-gray-100 text-gray-500 px-2 py-0.5 rounded">Autor: Anónimo</span>
+            <span>{{ confession.created_at|date:"d/m/Y H:i" }}</span>
+        </div>
+        <p class="text-sm mb-4">{{ confession.content }}</p>
+        <div class="flex items-center gap-4 text-sm mb-3">
+            <a href="{% url 'like_confession' confession.id %}" class="flex items-center gap-1 {% if user in confession.likes.all %}text-red-500{% else %}text-gray-500 hover:text-red-500{% endif %}">
+                {% if user in confession.likes.all %}♥{% else %}♡{% endif %} {{ confession.likes.count }}
+            </a>
+            <span class="text-gray-500">💬 {{ confession.comments.count }}</span>
+        </div>
+        <hr class="mb-3">
+        <div class="space-y-2 max-h-40 overflow-y-auto mb-3">
+            {% for comment in confession.comments.all %}
+            <div class="text-sm text-gray-600">
+                <span class="text-gray-400 text-xs">Anónimo:</span> {{ comment.text }}
+                <span class="text-xs text-gray-400">{{ comment.created_at|date:"H:i" }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        <form method="post" action="{% url 'confession_comment' confession.id %}" class="flex gap-2">
+            {% csrf_token %}
+            <input type="text" name="text" placeholder="Comentar anónimamente..." required class="flex-1 border rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-400 focus:outline-none">
+            <button type="submit" class="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm hover:bg-indigo-700">Enviar</button>
+        </form>
+    </div>
+    {% empty %}
+    <div class="text-center py-16 text-gray-500">
+        <p>No hay confesiones aún. ¡Sé el primero en desahogarte!</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
